@@ -30,7 +30,7 @@ cd carprice-demo
 python -m venv .venv
 # Windows: .venv\Scripts\activate
 source .venv/bin/activate
-pip install -r backend/requirements.txt
+pip install -r requirements.txt
 uvicorn backend.app:app --host 127.0.0.1 --port 8000
 ```
 

@@ -14,9 +14,13 @@ if "numpy._core" not in sys.modules:
 warnings.filterwarnings("ignore")
 import joblib
 import pandas as pd
-from fastapi import FastAPI, HTTPException
-from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+try:
+    from fastapi import FastAPI, HTTPException
+    from fastapi.staticfiles import StaticFiles
+    from pydantic import BaseModel
+    HAS_FASTAPI = True
+except ImportError:  # Streamlit Cloud: hanya butuh bagian prediksi, tidak ada FastAPI
+    HAS_FASTAPI = False
 from sklearn.preprocessing import StandardScaler
 
 BASE_DIR=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -65,8 +69,9 @@ def predict_all(raw:Dict[str,Any])->List[Dict[str,Any]]:
         out.append({"key":meta["key"],"label":meta["label"],"skenario":meta["skenario"],"estimator":meta["estimator"],"n_fitur":meta["n_fitur"],"r2":meta["r2"],"mae":meta["mae"],"rmse":meta["rmse"],"harga_usd":round(float(10**b["model"].predict(xmod)[0]),2)})
     return out
 
-class CarInput(BaseModel):
-    CarName:str="toyota corolla"; symboling:int=0; fueltype:str="gas"; aspiration:str="std"; doornumber:str="four"; carbody:str="sedan"; drivewheel:str="fwd"; enginelocation:str="front"; wheelbase:float=98.4; carlength:float=176.2; carwidth:float=65.6; carheight:float=52.0; curbweight:int=2540; enginetype:str="ohc"; cylindernumber:str="four"; enginesize:int=146; fuelsystem:str="mpfi"; boreratio:float=3.62; stroke:float=3.5; compressionratio:float=9.3; horsepower:int=116; peakrpm:int=4800; citympg:int=24; highwaympg:int=30
+if HAS_FASTAPI:
+  class CarInput(BaseModel):
+      CarName:str="toyota corolla"; symboling:int=0; fueltype:str="gas"; aspiration:str="std"; doornumber:str="four"; carbody:str="sedan"; drivewheel:str="fwd"; enginelocation:str="front"; wheelbase:float=98.4; carlength:float=176.2; carwidth:float=65.6; carheight:float=52.0; curbweight:int=2540; enginetype:str="ohc"; cylindernumber:str="four"; enginesize:int=146; fuelsystem:str="mpfi"; boreratio:float=3.62; stroke:float=3.5; compressionratio:float=9.3; horsepower:int=116; peakrpm:int=4800; citympg:int=24; highwaympg:int=30
 
 def _skew_status(v:float)->str:
     a=abs(v)
@@ -94,24 +99,25 @@ def build_eda():
     missing=int(raw.isna().sum().sum()); duplicates=int(raw.duplicated().sum())
     return {"summary":{"rows":int(len(raw)),"columns":int(raw.shape[1]),"missing":missing,"duplicates":duplicates},"quality":[{"tahap":"Data mentah","rows":int(len(raw)),"missing":missing,"duplicates":duplicates,"note":"CarPrice_Assignment.csv sebelum preprocessing"},{"tahap":"Setelah encoding & transformasi","rows":int(len(raw)),"missing":int(encode_frame(raw).isna().sum().sum()),"duplicates":int(encode_frame(raw).duplicated().sum()),"note":"Target log10 dan fitur kategorikal one-hot; ID/nama dikeluarkan"}],"skewness":skew,"transform_note":"Empat kolom numerik pada model (enginesize, horsepower, wheelbase, price) memakai log10; lalu StandardScaler untuk model yang memerlukan. StandardScaler tidak mengubah skewness karena transformasi affine; angka sesudah normalisasi mengikuti nilai sesudah log10."}
 
-app=FastAPI(title="Prediksi Harga Mobil",version="1.0.0")
-@app.get("/health")
-def health()->Dict[str,Any]: return {"status":"ok","mode":"model","n_model":len(METRICS["models"]),"dimuat":sorted(MODEL_CACHE.keys())}
-@app.get("/models")
-def models()->Dict[str,Any]: return METRICS
-@app.get("/options")
-def options()->Dict[str,Any]: return {"kategorikal":OPTIONS,"numerik_default":NUM_FIELDS}
-@app.get("/eda")
-def eda()->Dict[str,Any]: return build_eda()
-@app.get("/contoh")
-def contoh()->Dict[str,Any]:
-    import random
-    row=TRAIN_RAW.sample(1,random_state=random.randint(0,10000)).iloc[0]; name=str(row["CarName"]).split(); out={k:row[k].item() if hasattr(row[k],"item") else row[k] for k in TRAIN_RAW.columns if k not in ("price","car_ID","CarName")}; out["brand"]=name[0].lower(); out["model"]=" ".join(name[1:]); return out
-@app.post("/predict")
-def predict(payload:CarInput)->Dict[str,Any]:
-    raw=payload.model_dump()
-    for col,allowed in OPTIONS.items():
-        if col!="brand" and raw[col] not in allowed: raise HTTPException(400,f"Nilai '{col}' tidak dikenal: {raw[col]}. Pilihan: {allowed}")
-    result=predict_all(raw); best=max(result,key=lambda r:r["r2"]); return {"input":raw,"prediksi":result,"terbaik":best["key"],"catatan":"Harga dalam USD nominal dataset CarPrice (mobil era 1970-80an), bukan harga pasar sekarang."}
-app.mount("/static",StaticFiles(directory=os.path.join(os.path.dirname(os.path.abspath(__file__)),"static")),name="static")
-app.mount("/",StaticFiles(directory=FRONTEND_DIR,html=True),name="frontend")
+if HAS_FASTAPI:
+    app=FastAPI(title="Prediksi Harga Mobil",version="1.0.0")
+    @app.get("/health")
+    def health()->Dict[str,Any]: return {"status":"ok","mode":"model","n_model":len(METRICS["models"]),"dimuat":sorted(MODEL_CACHE.keys())}
+    @app.get("/models")
+    def models()->Dict[str,Any]: return METRICS
+    @app.get("/options")
+    def options()->Dict[str,Any]: return {"kategorikal":OPTIONS,"numerik_default":NUM_FIELDS}
+    @app.get("/eda")
+    def eda()->Dict[str,Any]: return build_eda()
+    @app.get("/contoh")
+    def contoh()->Dict[str,Any]:
+        import random
+        row=TRAIN_RAW.sample(1,random_state=random.randint(0,10000)).iloc[0]; name=str(row["CarName"]).split(); out={k:row[k].item() if hasattr(row[k],"item") else row[k] for k in TRAIN_RAW.columns if k not in ("price","car_ID","CarName")}; out["brand"]=name[0].lower(); out["model"]=" ".join(name[1:]); return out
+    @app.post("/predict")
+    def predict(payload:CarInput)->Dict[str,Any]:
+        raw=payload.model_dump()
+        for col,allowed in OPTIONS.items():
+            if col!="brand" and raw[col] not in allowed: raise HTTPException(400,f"Nilai '{col}' tidak dikenal: {raw[col]}. Pilihan: {allowed}")
+        result=predict_all(raw); best=max(result,key=lambda r:r["r2"]); return {"input":raw,"prediksi":result,"terbaik":best["key"],"catatan":"Harga dalam USD nominal dataset CarPrice (mobil era 1970-80an), bukan harga pasar sekarang."}
+    app.mount("/static",StaticFiles(directory=os.path.join(os.path.dirname(os.path.abspath(__file__)),"static")),name="static")
+    app.mount("/",StaticFiles(directory=FRONTEND_DIR,html=True),name="frontend")
