@@ -1,0 +1,38 @@
+{
+  "dataset": {
+    "nama": "CarPrice Assignment",
+    "baris": 205,
+    "kolom_asli": 26,
+    "kolom_setelah_encoding": 60,
+    "target": "price (USD, skala log10 saat training)",
+    "split_uji": "20% (41 baris), random_state=42"
+  },
+  "models": [
+    {"key": "all_linear_reg", "label": "Linear Regression", "skenario": "Semua fitur", "estimator": "LinearRegression", "n_fitur": 59, "r2_log": 0.9241, "r2": 0.9329, "mae": 1546.05, "rmse": 2301.10},
+    {"key": "all_ridge_cv", "label": "RidgeCV", "skenario": "Semua fitur", "estimator": "RidgeCV", "n_fitur": 59, "r2_log": 0.9202, "r2": 0.9211, "mae": 1570.34, "rmse": 2495.43},
+    {"key": "all_lasso_cv", "label": "LassoCV", "skenario": "Semua fitur", "estimator": "LassoCV", "n_fitur": 37, "n_fitur_total": 59, "r2_log": 0.9267, "r2": 0.9392, "mae": 1548.21, "rmse": 2190.01},
+    {"key": "all_elasticnet_cv", "label": "ElasticNetCV", "skenario": "Semua fitur", "estimator": "ElasticNetCV", "n_fitur": 40, "n_fitur_total": 59, "r2_log": 0.9235, "r2": 0.9385, "mae": 1521.07, "rmse": 2203.40},
+    {"key": "all_random_forest", "label": "Random Forest", "skenario": "Semua fitur", "estimator": "RandomForestRegressor", "n_fitur": 59, "r2_log": 0.9533, "r2": 0.9575, "mae": 1294.69, "rmse": 1830.68},
+    {"key": "kbest14_linear_reg", "label": "Linear Regression", "skenario": "SelectKBest 14", "estimator": "LinearRegression", "n_fitur": 14, "r2_log": 0.8778, "r2": 0.8506, "mae": 2092.79, "rmse": 3434.23},
+    {"key": "kbest14_ridge_cv", "label": "RidgeCV", "skenario": "SelectKBest 14", "estimator": "RidgeCV", "n_fitur": 14, "r2_log": 0.8760, "r2": 0.8456, "mae": 2053.26, "rmse": 3491.47},
+    {"key": "kbest14_lasso_cv", "label": "LassoCV", "skenario": "SelectKBest 14", "estimator": "LassoCV", "n_fitur": 11, "n_fitur_total": 14, "r2_log": 0.8834, "r2": 0.8431, "mae": 2062.08, "rmse": 3519.78},
+    {"key": "kbest14_elasticnet_cv", "label": "ElasticNetCV", "skenario": "SelectKBest 14", "estimator": "ElasticNetCV", "n_fitur": 11, "n_fitur_total": 14, "r2_log": 0.8807, "r2": 0.8387, "mae": 2068.49, "rmse": 3568.52},
+    {"key": "kbest14_random_forest", "label": "Random Forest", "skenario": "SelectKBest 14", "estimator": "RandomForestRegressor", "n_fitur": 14, "r2_log": 0.9544, "r2": 0.9594, "mae": 1214.95, "rmse": 1791.19}
+  ],
+  "top_fitur_kbest": [
+    {"peringkat": 1, "fitur": "curbweight", "f_score": 547.49, "p_value": 7.870503e-54},
+    {"peringkat": 2, "fitur": "horsepower", "f_score": 388.37, "p_value": 7.058933e-45},
+    {"peringkat": 3, "fitur": "enginesize", "f_score": 370.70, "p_value": 9.989185e-44},
+    {"peringkat": 4, "fitur": "citympg", "f_score": 264.30, "p_value": 7.291235e-36},
+    {"peringkat": 5, "fitur": "highwaympg", "f_score": 254.73, "p_value": 4.615665e-35},
+    {"peringkat": 6, "fitur": "carwidth", "f_score": 252.43, "p_value": 7.239487e-35},
+    {"peringkat": 7, "fitur": "carlength", "f_score": 200.92, "p_value": 3.541628e-30},
+    {"peringkat": 8, "fitur": "drivewheel_rwd", "f_score": 142.04, "p_value": 6.490096e-24},
+    {"peringkat": 9, "fitur": "drivewheel_fwd", "f_score": 119.83, "p_value": 3.166956e-21},
+    {"peringkat": 10, "fitur": "fuelsystem_mpfi", "f_score": 111.81, "p_value": 3.346396e-20},
+    {"peringkat": 11, "fitur": "fuelsystem_2bbl", "f_score": 105.06, "p_value": 2.574625e-19},
+    {"peringkat": 12, "fitur": "cylindernumber", "f_score": 94.96, "p_value": 6.032620e-18},
+    {"peringkat": 13, "fitur": "boreratio", "f_score": 88.03, "p_value": 5.646901e-17},
+    {"peringkat": 14, "fitur": "wheelbase", "f_score": 75.02, "p_value": 4.501706e-15}
+  ]
+}
