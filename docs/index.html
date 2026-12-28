@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AutoPrice BI · Prediksi Harga Mobil</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-mark">AP</span>
+      <div>
+        <strong>AutoPrice BI</strong>
+        <small>CarPrice Analytics</small>
+      </div>
+    </div>
+    <nav class="nav">
+      <div class="nav-group-label">HALAMAN</div>
+      <a href="#ringkasan" class="nav-item active" data-page="ringkasan"><span class="nav-icon">▦</span>Ringkasan &amp; Model</a>
+      <a href="#prediksi" class="nav-item" data-page="prediksi"><span class="nav-icon">⌕</span>Estimator Harga</a>
+      <a href="#dataset" class="nav-item" data-page="dataset"><span class="nav-icon">▤</span>Dataset &amp; EDA</a>
+    </nav>
+    <div class="sidebar-foot">
+      <span class="dot"></span> <span id="status-backend">Menghubungkan…</span>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <h1 id="page-title">Ringkasan Proyek</h1>
+        <p class="subtitle">Regresi harga mobil · 10 model terlatih · dataset CarPrice Assignment</p>
+      </div>
+      <span class="chip chip-accent" id="chip-model">10 model</span>
+    </header>
+
+    <!-- ============ RINGKASAN ============ -->
+    <section id="ringkasan" class="section">
+      <div class="kpi-grid">
+        <div class="card kpi">
+          <span class="kpi-label">R² terbaik</span>
+          <strong class="kpi-value" id="kpi-r2">–</strong>
+          <span class="kpi-note" id="kpi-r2-note">Random Forest · SelectKBest 14</span>
+        </div>
+        <div class="card kpi">
+          <span class="kpi-label">MAE terbaik</span>
+          <strong class="kpi-value" id="kpi-mae">–</strong>
+          <span class="kpi-note">Rata-rata selisih prediksi (USD)</span>
+        </div>
+        <div class="card kpi">
+          <span class="kpi-label">RMSE terbaik</span>
+          <strong class="kpi-value" id="kpi-rmse">–</strong>
+          <span class="kpi-note">Penalti lebih besar untuk error ekstrem</span>
+        </div>
+        <div class="card kpi">
+          <span class="kpi-label">Dataset</span>
+          <strong class="kpi-value" id="kpi-rows">–</strong>
+          <span class="kpi-note" id="kpi-cols">205 mobil · 59 fitur setelah encoding</span>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <h2>Model terbaik per skenario</h2>
+          <p class="muted">Dibandingkan pada split uji yang sama (20%, random_state=42).</p>
+          <div id="best-per-scenario" class="mini-table"></div>
+        </div>
+        <div class="card">
+          <h2>Kenapa Random Forest menang?</h2>
+          <ul class="insight-list">
+            <li>Menangkap interaksi non-linear antara bobot, tenaga, dan ukuran mesin tanpa perlu normalisasi.</li>
+            <li>Fitur paling menentukan: <code>curbweight</code>, <code>horsepower</code>, <code>enginesize</code>, <code>citympg</code>.</li>
+            <li>Model linear tetap kompetitif (R² 0,92–0,94) setelah log10 + StandardScaler.</li>
+            <li>SelectKBest 14 fitur hampir tidak menurunkan Random Forest (0,9594 vs 0,9575), tapi sangat menurunkan model linear.</li>
+          </ul>
+        </div>
+      </div>
+
+          <div class="overview-grid" aria-label="Visual ringkasan model dan dataset">
+            <article class="card viz-card">
+          <div class="viz-heading"><div><span class="eyebrow">KINERJA</span><h2>Seberapa baik modelnya?</h2></div><span class="viz-icon">↗</span></div>
+          <p class="muted viz-copy">R² pada data uji · makin dekat ke 1 makin baik</p>
+          <div id="overview-model-bars" class="overview-model-bars"></div>
+          <div class="viz-foot" id="overview-model-note"></div>
+        </article>
+        <article class="card viz-card">
+          <div class="viz-heading"><div><span class="eyebrow">PENGARUH FITUR</span><h2>Apa yang paling berpengaruh?</h2><p class="muted viz-copy">14 fitur teratas · SelectKBest F-score (asosiasi statistik, bukan kausalitas)</p></div><span class="viz-icon">◎</span></div>
+          <div id="overview-feature-bars" class="overview-feature-bars"></div>
+        </article>
+        <article class="card viz-card">
+          <div class="viz-heading"><div><span class="eyebrow">PROFIL DATA</span><h2>Seperti apa datanya?</h2></div><span class="viz-icon">▤</span></div>
+          <p class="muted viz-copy">205 mobil · harga nominal dataset (USD)</p>
+          <div class="profile-summary" id="overview-profile-summary"></div>
+          <div class="profile-bars" id="overview-profile-bars"></div>
+          <div class="viz-foot">Median harga $10.295 · 28 merek teridentifikasi.</div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Halaman estimator -->
+    <section id="prediksi" class="section page-panel" data-page="prediksi" hidden>
+      <div class="section-head">
+        <h2>Estimator Harga Mobil</h2>
+        <p class="muted">Isi spesifikasi mobil, lalu lihat estimasi dari 10 model sekaligus.</p>
+      </div>
+
+      <div class="predict-layout">
+        <form id="form-prediksi" class="card form">
+          <fieldset>
+            <legend>Identitas mobil</legend>
+            <label class="field">
+              <span>Merek mobil</span>
+              <select id="f-brand" aria-label="Pilih merek mobil"></select>
+            </label>
+            <label class="field"><span>Model / nama mobil</span><input type="text" id="f-model" value="corolla" placeholder="contoh: corolla" /></label>
+            <div class="field-row">
+              <label class="field"><span>Carbody</span><select id="f-carbody"></select></label>
+              <label class="field"><span>Drive wheel</span><select id="f-drivewheel"></select></label>
+            </div>
+            <div class="field-row">
+              <label class="field"><span>Jumlah pintu</span><select id="f-doornumber"></select></label>
+              <label class="field"><span>Posisi mesin</span><select id="f-enginelocation"></select></label>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Mesin</legend>
+            <div class="field-row">
+              <label class="field"><span>Bahan bakar</span><select id="f-fueltype"></select></label>
+              <label class="field"><span>Aspirasi</span><select id="f-aspiration"></select></label>
+            </div>
+            <div class="field-row">
+              <label class="field"><span>Engine type</span><select id="f-enginetype"></select></label>
+              <label class="field"><span>Jumlah silinder</span><select id="f-cylindernumber"></select></label>
+            </div>
+            <div class="field-row">
+              <label class="field"><span>Fuel system</span><select id="f-fuelsystem"></select></label>
+              <label class="field"><span>Engine size</span><span class="num-ctl"><input type="range" id="r-enginesize" step="1" aria-label="Geser Engine size" /><input type="number" step="1" id="f-enginesize" value="146" aria-label="Engine size" /></span></label>
+            </div>
+            <div class="field-row">
+              <label class="field"><span>Horsepower</span><span class="num-ctl"><input type="range" id="r-horsepower" step="1" aria-label="Geser Horsepower" /><input type="number" step="1" id="f-horsepower" value="116" aria-label="Horsepower" /></span></label>
+              <label class="field"><span>Peak RPM</span><span class="num-ctl"><input type="range" id="r-peakrpm" step="1" aria-label="Geser Peak RPM" /><input type="number" step="1" id="f-peakrpm" value="4800" aria-label="Peak RPM" /></span></label>
+            </div>
+            <div class="field-row">
+              <label class="field"><span>Bore ratio</span><span class="num-ctl"><input type="range" id="r-boreratio" step="0.01" aria-label="Geser Bore ratio" /><input type="number" step="0.01" id="f-boreratio" value="3.62" aria-label="Bore ratio" /></span></label>
+              <label class="field"><span>Stroke</span><span class="num-ctl"><input type="range" id="r-stroke" step="0.01" aria-label="Geser Stroke" /><input type="number" step="0.01" id="f-stroke" value="3.5" aria-label="Stroke" /></span></label>
+            </div>
+            <div class="field-row">
+              <label class="field"><span>Compression ratio</span><span class="num-ctl"><input type="range" id="r-compressionratio" step="0.1" aria-label="Geser Compression ratio" /><input type="number" step="0.1" id="f-compressionratio" value="9.3" aria-label="Compression ratio" /></span></label>
+              <label class="field"><span>Symboling</span><span class="num-ctl"><input type="range" id="r-symboling" step="1" aria-label="Geser Symboling" /><input type="number" step="1" id="f-symboling" value="0" aria-label="Symboling" /></span></label>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Dimensi & bobot</legend>
+            <div class="field-row">
+              <label class="field"><span>Wheelbase (in)</span><span class="num-ctl"><input type="range" id="r-wheelbase" step="0.1" aria-label="Geser Wheelbase (in)" /><input type="number" step="0.1" id="f-wheelbase" value="98.4" aria-label="Wheelbase (in)" /></span></label>
+              <label class="field"><span>Panjang (in)</span><span class="num-ctl"><input type="range" id="r-carlength" step="0.1" aria-label="Geser Panjang (in)" /><input type="number" step="0.1" id="f-carlength" value="176.2" aria-label="Panjang (in)" /></span></label>
+            </div>
+            <div class="field-row">
+              <label class="field"><span>Lebar (in)</span><span class="num-ctl"><input type="range" id="r-carwidth" step="0.1" aria-label="Geser Lebar (in)" /><input type="number" step="0.1" id="f-carwidth" value="65.6" aria-label="Lebar (in)" /></span></label>
+              <label class="field"><span>Tinggi (in)</span><span class="num-ctl"><input type="range" id="r-carheight" step="0.1" aria-label="Geser Tinggi (in)" /><input type="number" step="0.1" id="f-carheight" value="52.0" aria-label="Tinggi (in)" /></span></label>
+            </div>
+            <label class="field"><span>Curb weight (lb)</span><span class="num-ctl"><input type="range" id="r-curbweight" step="1" aria-label="Geser Curb weight (lb)" /><input type="number" step="1" id="f-curbweight" value="2540" aria-label="Curb weight (lb)" /></span></label>
+          </fieldset>
+
+          <fieldset>
+            <legend>Konsumsi bahan bakar</legend>
+            <div class="field-row">
+              <label class="field"><span>City MPG</span><span class="num-ctl"><input type="range" id="r-citympg" step="1" aria-label="Geser City MPG" /><input type="number" step="1" id="f-citympg" value="24" aria-label="City MPG" /></span></label>
+              <label class="field"><span>Highway MPG</span><span class="num-ctl"><input type="range" id="r-highwaympg" step="1" aria-label="Geser Highway MPG" /><input type="number" step="1" id="f-highwaympg" value="30" aria-label="Highway MPG" /></span></label>
+            </div>
+          </fieldset>
+
+          <div class="form-actions">
+            <button type="submit" class="btn-primary" id="btn-prediksi">Hitung harga</button>
+            <button type="button" class="btn-ghost" id="btn-reset">Contoh acak</button>
+          </div>
+          <p class="muted small" id="form-error" hidden></p>
+        </form>
+
+        <div class="card result">
+          <div class="result-head">
+            <span class="muted">Estimasi model terbaik</span>
+            <span class="chip" id="result-model">–</span>
+          </div>
+          <div class="result-price" id="result-price">–</div>
+          <div class="result-idr muted" id="result-idr">–</div>
+          <label class="field rate-field">
+            <span>Kurs USD→IDR (estimasi)</span>
+            <input type="number" id="kurs" value="16000" step="100" />
+          </label>
+          <div class="prediction-chart-wrap">
+            <div class="prediction-chart-head"><div><h3>Perbandingan 10 model</h3><p>Bandingkan estimasi dari spesifikasi yang sama</p></div><span class="chip chip-accent">MODEL RANGE</span></div>
+            <div id="prediction-chart" class="prediction-chart"></div>
+            <div class="chart-legend"><span><i class="legend-point best-point"></i>Model terbaik</span><span><i class="legend-point other-point"></i>Model lainnya</span></div>
+          </div>
+          <div class="range-summary" id="range-summary" hidden></div>
+          <p class="muted small" id="result-note" hidden></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="dataset" class="section page-panel" data-page="dataset" hidden>
+      <div class="section-head"><h2>Dataset &amp; Exploratory Data Analysis</h2><p class="muted">Kualitas data mentah dan perubahan distribusi numerik pada preprocessing model.</p></div>
+      <div class="eda-summary-grid" id="eda-summary"></div>
+      <div class="card eda-quality-card"><div class="eda-title"><div><h2>Kualitas data</h2><p class="muted">Periksa jumlah record, nilai kosong, dan duplikasi sebelum/sesudah transformasi.</p></div><span class="chip" id="eda-status">Memuat…</span></div><div class="table-wrap"><table class="model-table eda-table"><thead><tr><th>Tahap</th><th>Baris</th><th>Nilai kosong</th><th>Duplikat</th><th>Catatan</th></tr></thead><tbody id="eda-quality-body"></tbody></table></div></div>
+      <div class="card skew-card"><div class="eda-title"><div><h2>Ringkasan skewness fitur numerik</h2><p class="muted">Nilai skewness data mentah sebelum preprocessing. |skew| &gt; 1 = sangat miring, 0,5–1 = miring sedang, ≤ 0,5 = simetris.</p></div><span class="chip chip-accent">SKEWNESS</span></div><div class="table-wrap"><table class="model-table eda-table"><thead><tr><th>Fitur</th><th>Skewness</th><th>Status</th></tr></thead><tbody id="skew-body"></tbody></table></div><p class="muted small skew-note" id="skew-note"></p></div>
+    </section>
+
+    <footer class="footer">
+      <p>Dataset: CarPrice Assignment (205 mobil). Harga dalam USD nominal dataset, bukan harga pasar saat ini.</p>
+      <p>Model scikit-learn berjalan langsung di browser (static, tanpa server).</p>
+    </footer>
+  </main>
+
+  <script src="predict.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
